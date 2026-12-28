@@ -1,121 +1,84 @@
 import { StatusBar } from 'expo-status-bar';
 import {useState} from "react";
 import {StyleSheet, Modal, Text, TextInput, TouchableOpacity, ScrollView, View, Image } from "react-native";
-import {SafeAreaView} from 'react-native-safe-area-context';
+import AuthScreen from "./screens/AuthScreen";
+import HomeScreen from './screens/HomeScreen';
 
 export default function App() {
-  //State to store saved accounts: { "username": "password" }
-  const [users, setUsers] = useState({});
+  const[savedUsernames, setSavedUsernames] = useState([]);
+  const[savedPasswords, setSavedPasswords] = useState([]);
   //State for what the user is typing right now
-  const [usernames, setUsernames] = useState("");
-  const [passwords, setPasswords] = useState("");
+  const [usernameInput, setUsernameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
   //State to track which screen to sho
   const [isSignUp, setIsSignUp] = useState(false); //false = log in, true = create account
   const [loggedInUser, setLoggedInUser] = useState(null); //null = not logged in
   const [message, setMessage] = useState(""); //error or success text
 
   //Runs when the user taps "Create Account"
-  const handleCreateAccount = () => {
-    if(!usernames || !passwords){
+  function handleCreateAccount(){
+    //are either of the boxes empty?
+    if(usernameInput ==""|| passwordInput ==""){
       setMessage("Please fill in both fields.");
       return;
     }
-    if (users[usernames]){
-      setMessage("That username already exists!");
+    //if this username already in the users list?
+    if(savedUsernames.includes(usernameInput)){
+      setMessage("That username is already taken!");
       return;
     }
-    
-    //Save the new user and switch to the log in screen
-    setUsers({...users, [usernames]: passwords});
-    setMessage("Account created! Now log in.");
+    //Otherwise: save the new account
+    setSavedUsernames(savedUsernames.concat(usernameInput));
+    setSavedPasswords(savedPasswords.concat(passwordInput));
+
+    setMessage("Accont created! Now log in.");
     setIsSignUp(false);
-    setPasswords("");
+    setPasswordInput("");
   }
 
   //Runs when the user taps "Log In"
-  const handleLogin = () =>{
-    if(!users[usernames]){
-      setMessage("Account not found. Please create an account first.");
-      return;
+  function handleLogin(){
+    //Find which indes this username is at (return -1 if not found)
+    const index = savedUsernames.indexOf(usernameInput);
+    
+    if(index == -1){
+      setMessage("Account not found.");
     }
-    if(users[usernames]!== passwords){
-      setMessage("Try again!");
-      return;
+    // Check if the password at the exact same index as the username
+    else if(savedPasswords[index] !== passwordInput){
+      setMessage("Username or password is wrong. Try again.");
     }
-
-    //Success! Save who is logged in
-    setLoggedInUser(usernames);
-    setMessage("");
-    setUsernames("");
-    setPasswords("");
+    else{
+      setLoggedInUser(usernameInput);
+      setMessage("");
+      setUsernameInput("");
+      setPasswordInput("");
+    }
   }
   // --- Screen 1: Logged-In Screen ---
   if(loggedInUser){
     return(
-      <View style = {styles.container}>
-        <View style = {styles.scrollBox}>
-          <TouchableOpacity 
-            style = {[styles.actionButton, {position: 'absolute', top: -40, right: 13}]}
-          >
-
-          </TouchableOpacity>
-          <StatusBar style = 'auto' />
-        </View>
-      </View>
+      <HomeScreen
+        loggedInUser={loggedInUser}
+        onLogout = {() => setLoggedInUser(null)}
+      />
     );
   }
 
   // --- FIRST SCREEN ---
   return(
-    <View style = {styles.container}>
-      <ScrollView contentContainerStyle = {styles.container}>
-        <View style = {styles.titleRow}>
-          <Image source = {require('./assets/tvlogo.png')}
-            style = {styles.logo} />
-        </View>
-        <Text style = {styles.subtitle}>
-            {isSignUp? "Create Account" : "Log In"}
-        </Text>
-        {/*Show feedback message if there is one */}
-        {message !== "" && <Text style = {styles.message}>{message}</Text>}
-        <TextInput
-          style = {styles.input}
-          placeholder = "Username"
-          value = {usernames}
-          onChangeText = {setUsernames}
-          autoCapitalize = "none"
-        />
-        <TextInput
-          style={styles.input}
-          placeholder="Password"
-          value={passwords}
-          onChangeText={setPasswords}
-          secureTextEntry
-        />
-        {/* Main Action Button */}
-        <TouchableOpacity 
-          style = {styles.button}
-          onPress = {isSignUp ? handleCreateAccount : handleLogin}>
-          <Text style = {styles.buttonText}>
-            {isSignUp ? "Sign Up" : "Log In"}
-          </Text>
-        </TouchableOpacity>
-        {/* Link to switch between log in and sign up */}
-        <TouchableOpacity
-          onPress = {() =>{
-            setIsSignUp(!isSignUp);
-            setMessage("");
-          }}
-        >
-          <Text style = {styles.switchText}>
-            {isSignUp ? "Already have an account? Log in"
-            : "Don't have an account? Create one"}
-
-          </Text>
-        </TouchableOpacity>
-      </ScrollView>
-      <StatusBar style = "auto" />
-    </View>
+    <AuthScreen>
+      usernameInput = {usernameInput}
+      setUsernameInput = {setUsernameInput}
+      passwordInput = {passwordInput}
+      setPasswordInput = {setPasswordInput}
+      isSignUp = {isSignUp}
+      setIsSignUp={setIsSignUp}
+      message={message}
+      setMessage={setMessage}
+      handleCreateAccount={handleCreateAccount}
+      handleLogin={handleLogin}
+    </AuthScreen>
   );
 }
 
